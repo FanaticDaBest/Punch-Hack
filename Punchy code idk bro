@@ -1,0 +1,105 @@
+--FE punch script for r6 and r15! You can kill NPCs and fling players!
+--Created by 8greatgrandfather all rights reserved under the law of honor system.
+--Change the variables below to your liking! (Punch time isn't seconds, It's frames, so depending on your fps, it might be long or short.)
+
+PunchTime = 30
+Power = 50
+Damage = 50
+
+RunService = game:GetService("RunService")
+
+Player = game.Players.LocalPlayer
+
+function DoTheThing()
+	local Character = Player.Character
+	print(Character)
+	local RightArm = (Character:WaitForChild("Right Arm",1) or Character:WaitForChild("RightLowerArm"))
+	local RigType = Character:WaitForChild("Humanoid").RigType
+
+
+	local  PunchTool = Instance.new("Tool",Player.Backpack)
+	PunchTool.RequiresHandle = false
+	PunchTool.Name = "Punch"
+	PunchTool.ToolTip = "Punch anything really"
+
+
+	local Punching = false
+
+	local Anim = Instance.new("Animation", PunchTool)
+	if RigType == Enum.HumanoidRigType.R6 then
+		Anim.AnimationId = "rbxassetid://28156406"
+	else
+		Anim.AnimationId = "rbxassetid://10717116749"
+	end
+	--Anim.AnimationPriority = Enum.AnimationPriority.Action
+
+	local Track = Character:WaitForChild("Humanoid"):LoadAnimation(Anim)
+
+	PunchTool.Activated:Connect(function()
+		if not Punching then
+			Punching = true
+			Track:Play()
+			if RigType == Enum.HumanoidRigType.R6 then
+				task.wait(0.2)
+				Track:AdjustSpeed(3)
+			else
+				Track.TimePosition = 1.65
+				Track.Looped = false
+				Track:AdjustSpeed(1.1)
+			end
+			local Times = 0
+			RightArm.CanCollide = true
+			for Num, Part in RightArm:GetTouchingParts() do
+				if Part.Parent:FindFirstChildWhichIsA("Humanoid") and not Part:FindFirstAncestor(Player.Name) and game.Players:GetPlayerFromCharacter(Part.Parent) == nil then
+					--print("NPC")
+					local Humanoid = Part.Parent:WaitForChild("Humanoid")
+					Humanoid.Health -= Damage
+					Humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOn
+					print(Humanoid.Health.."/"..Humanoid.MaxHealth)
+				end
+			end 
+			repeat RunService.Heartbeat:Wait()
+				RightArm.CanCollide = true
+				Times += 1
+				--print(Times)
+				local root = Character:WaitForChild("HumanoidRootPart")
+				local vel, movel = nil, 0.1
+
+				while not (Character and Character.Parent and root and root.Parent) do
+					RunService.Heartbeat:Wait()
+					root = Character:WaitForChild("HumanoidRootPart")
+				end
+
+				vel = root.Velocity
+				root.Velocity = vel * Power + Vector3.new(0, Power, 0)
+
+				RunService.RenderStepped:Wait()
+				if Character and Character.Parent and root and root.Parent then
+					root.Velocity = vel
+				end
+
+				RunService.Stepped:Wait()
+				if Character and Character.Parent and root and root.Parent then
+					root.Velocity = vel + Vector3.new(0, movel, 0)
+					movel = movel * -1
+				end
+			until Times == PunchTime
+			Punching = false
+			game:GetService("UserInputService").InputBegan:Connect(function(Input)
+				if Input.KeyCode == Enum.KeyCode.Backspace then
+					PunchTool:Destroy()
+					script:Destroy()
+					--print("Closed")
+				end
+			end)
+		end
+	end)
+end
+
+while not Player.Character do task.wait(0.1) end
+
+DoTheThing()
+
+Player.CharacterAdded:Connect(function()	
+	DoTheThing()
+end)
